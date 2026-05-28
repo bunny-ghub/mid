@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SongToMIDI — Convert Any Song to Piano MIDI</title>
+    <!-- PDF.js CDN library for high-performance client-side PDF rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <meta name="description" content="Search any Bollywood or Hollywood song and convert it to a full-length piano MIDI file. Free, no API keys, runs entirely in your browser using AI." />
+    <meta name="keywords" content="song to MIDI, piano MIDI generator, Bollywood MIDI, Hollywood MIDI, audio to MIDI, free MIDI converter" />
+    <meta property="og:title" content="SongToMIDI — Convert Any Song to Piano MIDI" />
+    <meta property="og:description" content="Free AI-powered piano MIDI generator. Search any song, upload the audio, download the .mid file." />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎹</text></svg>" />
+  </head>
+  <body>
+
+    <!-- Floating decorative music notes -->
+    <div class="float-notes" id="floatNotes" aria-hidden="true"></div>
+
+    <div class="app-wrapper">
+
+      <!-- ── Piano Keys Banner ──────────────────────────────────── -->
+      <div class="piano-banner" aria-hidden="true">
+        <div class="piano-keys" id="pianoKeys"></div>
+      </div>
+
+      <!-- ── Hero ───────────────────────────────────────────────── -->
+      <header class="hero">
+        <div class="hero-badge">
+          <span class="dot"></span>
+          AI-Powered · Free · No API Key Needed
+        </div>
+        <h1>Any Song → Piano MIDI</h1>
+        <p class="tagline">
+          Search Bollywood, Hollywood, K-pop, Classical — anything.<br />
+          Upload the audio, get a full-length piano <code>.mid</code> file instantly.
+        </p>
+        <div class="hero-pills">
+          <span class="pill"><span class="icon">🎵</span> Bollywood</span>
+          <span class="pill"><span class="icon">🎬</span> Hollywood</span>
+          <span class="pill"><span class="icon">🎤</span> K-Pop</span>
+          <span class="pill"><span class="icon">🎻</span> Classical</span>
+          <span class="pill"><span class="icon">🌍</span> Any Genre</span>
+        </div>
+      </header>
+
+      <!-- ── Search Section ──────────────────────────────────────── -->
+      <section class="search-section" aria-label="Song search">
+        <div class="search-wrapper">
+          <div class="search-box" role="combobox" aria-expanded="false" aria-haspopup="listbox">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              type="search"
+              id="search-input"
+              placeholder="Search any song — Tum Hi Ho, Shape of You, Dynamite…"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              aria-label="Search for a song"
+              aria-autocomplete="list"
+              aria-controls="suggestions-list"
+            />
+            <button class="search-clear" id="search-clear" aria-label="Clear search" title="Clear">✕</button>
+          </div>
+
+          <!-- Autocomplete dropdown -->
+          <div
+            class="suggestions-dropdown"
+            id="suggestions-dropdown"
+            role="listbox"
+            aria-label="Song suggestions"
+          >
+            <div class="suggestions-loading" id="suggestions-loading" aria-live="polite">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation:spin 0.9s linear infinite"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              Searching…
+            </div>
+            <ul id="suggestions-list" style="list-style:none;padding:0;margin:0;" aria-label="Search results"></ul>
+            <div class="suggestions-empty" id="suggestions-empty" style="display:none;" aria-live="polite">
+              🎵 No results found. Try a different song name.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Selected Song Card ─────────────────────────────────── -->
+      <section class="song-card" id="song-card" aria-label="Selected song" aria-live="polite">
+        <div class="song-card-art" id="song-art">🎵</div>
+        <div class="song-card-details">
+          <div class="song-card-title" id="song-title">Song Title</div>
+          <div class="song-card-artist" id="song-artist">Artist</div>
+          <div class="song-card-badges">
+            <span class="badge purple" id="song-duration">--:--</span>
+            <span class="badge" id="song-album"></span>
+            <span class="badge green">Piano MIDI Ready</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Upload Section ─────────────────────────────────────── -->
+      <section class="upload-section" id="upload-section" aria-label="Audio file upload">
+
+        <!-- Mode Tabs -->
+        <div class="mode-tabs" role="tablist">
+          <button class="mode-tab active" id="tab-audio"   role="tab" aria-selected="true"  aria-controls="panel-audio">🎧 Upload Audio</button>
+          <button class="mode-tab"        id="tab-preview" role="tab" aria-selected="false" aria-controls="panel-preview">⚡ Stream Preview</button>
+          <button class="mode-tab"        id="tab-sheet"   role="tab" aria-selected="false" aria-controls="panel-sheet">🎼 Sheet / PDF</button>
+        </div>
+
+        <!-- ── Panel 1: Upload Audio ─────────────────────── -->
+        <div class="mode-panel active" id="panel-audio" role="tabpanel">
+          <div class="upload-zone" id="upload-zone" role="button" tabindex="0" aria-label="Drop audio file here or click to browse">
+            <span class="upload-icon" aria-hidden="true">🎧</span>
+            <h3>Upload Your Audio File</h3>
+            <p>Drop your full-length MP3, WAV, FLAC, or M4A here<br/>Works with any song — original, karaoke, or piano recording</p>
+            <div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+              <span style="font-size:11px;padding:4px 12px;border-radius:99px;border:1px solid rgba(34,197,94,0.3);background:rgba(34,197,94,0.08);color:#4ade80;font-weight:600;">✅ Piano-only — Best</span>
+              <span style="font-size:11px;padding:4px 12px;border-radius:99px;border:1px solid rgba(168,85,247,0.3);background:rgba(168,85,247,0.08);color:#c084fc;font-weight:600;">🎵 Karaoke — Good</span>
+              <span style="font-size:11px;padding:4px 12px;border-radius:99px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);color:#94a3b8;font-weight:600;">🎤 Original — Filtered</span>
+            </div>
+            <span class="browse-btn" id="browse-btn">Browse File</span>
+            <input type="file" id="file-input" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aac" style="display:none;" aria-label="Select audio file" />
+          </div>
+          <div class="file-info" id="file-info" aria-live="polite">
+            <span class="file-info-icon">🎵</span>
+            <div class="file-info-details">
+              <div class="file-info-name" id="file-name">filename.mp3</div>
+              <div class="file-info-size" id="file-size">0 MB</div>
+            </div>
+          </div>
+          <button class="generate-btn" id="generate-btn" disabled aria-disabled="true">
+            <span>🎹</span> Generate Piano MIDI
+          </button>
+        </div>
+
+        <!-- ── Panel 2: Stream Preview ───────────────────── -->
+        <div class="mode-panel" id="panel-preview" role="tabpanel">
+          <div class="preview-card" id="preview-card">
+            <!-- Loading state (while iTunes is being queried) -->
+            <div class="preview-loading" id="preview-loading">
+              <span style="font-size:40px">⚡</span>
+              <p>Search and select a song above —<br/>a 30-second preview will load automatically</p>
+            </div>
+            <!-- Loaded state -->
+            <div class="preview-ready" id="preview-ready">
+              <div class="preview-track-art" id="preview-art">🎵</div>
+              <div class="preview-track-name" id="preview-name">Track Name</div>
+              <div class="preview-track-artist" id="preview-artist">Artist</div>
+              <div class="preview-note">⚡ 30-second iTunes preview · No upload needed</div>
+              <button class="generate-btn" id="preview-generate-btn" style="max-width:400px;margin:0 auto;">
+                <span>🎹</span> Convert Preview to MIDI
+              </button>
+            </div>
+            <!-- Error state -->
+            <div class="preview-error" id="preview-error">
+              ⚠️ Preview not available for this song on iTunes.<br/>
+              Please use Upload Audio or try a different song.
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Panel 3: Piano Sheet & PDF ────────────────── -->
+        <div class="mode-panel" id="panel-sheet" role="tabpanel">
+          <div class="upload-zone" id="sheet-upload-zone" role="button" tabindex="0" aria-label="Drop PDF or MusicXML file here or click to browse" style="border-color:rgba(99,102,241,0.35);background:rgba(99,102,241,0.04);">
+            <span class="upload-icon" aria-hidden="true">🎼</span>
+            <h3>Upload Piano Sheet or PDF</h3>
+            <p>Drop a PDF sheet music or MusicXML (.xml / .musicxml) here<br/>Exported from MuseScore, Finale, Sibelius, or direct scans</p>
+            <div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+              <span style="font-size:11px;padding:4px 12px;border-radius:99px;border:1px solid rgba(99,102,241,0.3);background:rgba(99,102,241,0.1);color:#818cf8;font-weight:600;">✅ PDF Preview — In-Browser Viewer</span>
+              <span style="font-size:11px;padding:4px 12px;border-radius:99px;border:1px solid rgba(34,197,94,0.3);background:rgba(34,197,94,0.08);color:#4ade80;font-weight:600;">✅ MusicXML — Perfect MIDI notes</span>
+            </div>
+            <span class="browse-btn" id="sheet-browse-btn" style="margin-top:16px;display:inline-block;">Browse Sheet / PDF</span>
+            <input type="file" id="sheet-file-input" accept=".xml,.musicxml,.mxl,.pdf" style="display:none;" aria-label="Select Sheet or PDF file" />
+          </div>
+
+          <!-- PDF Previewer Gallery (hidden by default) -->
+          <div class="pdf-preview-gallery" id="pdf-preview-gallery" style="display:none;">
+            <div class="pdf-gallery-header">
+              <div class="pdf-file-details">
+                <span class="pdf-badge">PDF VIEW</span>
+                <span class="pdf-file-name" id="pdf-file-name">sheet_music.pdf</span>
+              </div>
+              <button class="pdf-close-btn" id="pdf-close-btn" aria-label="Remove PDF" title="Remove PDF">✕ Remove PDF</button>
+            </div>
+            <div class="pdf-pages-scroll" id="pdf-pages-scroll">
+              <!-- Dynamically populated canvas elements will render here -->
+            </div>
+          </div>
+
+          <!-- PDF-to-MIDI OMR Custom Scanner Panel -->
+          <div class="pdf-omr-guide" id="pdf-omr-guide" style="display:none;">
+            <div class="omr-guide-header">
+              <h4>🎹 Custom In-Browser OMR Scanner</h4>
+              <p>We built a visual sheet music reader that scans PDF pages locally. It is 100% free, runs completely offline, and does not require paid third-party accounts or external servers.</p>
+            </div>
+            
+            <div style="display:flex;justify-content:center;margin-top:20px;">
+              <button class="generate-btn" id="pdf-scan-btn" style="background:linear-gradient(135deg,#7c3aed,#a855f7,#c084fc);box-shadow:var(--shadow-btn);max-width:350px;">
+                <span>⚡</span> Scan &amp; Convert PDF Sheet
+              </button>
+            </div>
+          </div>
+
+          <!-- MusicXML Info Card (for processed xml files) -->
+          <div class="sheet-info-card" id="sheet-info-card" aria-live="polite">
+            <span class="sheet-info-icon">🎼</span>
+            <div class="sheet-info-details">
+              <div class="sheet-info-title" id="sheet-info-title">Sheet Title</div>
+              <div class="sheet-info-meta"  id="sheet-info-meta">— measures · — parts</div>
+            </div>
+          </div>
+          
+          <button class="generate-btn" id="sheet-generate-btn" disabled aria-disabled="true" style="background:linear-gradient(135deg,#4338ca,#6366f1,#818cf8);">
+            <span>🎹</span> Convert Sheet to MIDI
+          </button>
+        </div>
+
+      </section>
+
+      <!-- ── Processing Panel ───────────────────────────────────── -->
+      <section class="processing-panel" id="processing-panel" aria-label="Conversion progress" aria-live="polite">
+        <div class="processing-header">
+          <div class="processing-spinner" aria-hidden="true"></div>
+          <div>
+            <div class="processing-title">Converting to Piano MIDI…</div>
+            <div class="processing-stage" id="processing-stage">Initializing…</div>
+          </div>
+        </div>
+
+        <div class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" id="progress-bar-wrapper">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="progress-pct" id="progress-pct">0%</div>
+
+        <div class="piano-roll-section">
+          <div class="piano-roll-label">Live Note Detection</div>
+          <div class="piano-roll-canvas">
+            <canvas id="pianoRollCanvas" aria-label="Piano roll visualization"></canvas>
+          </div>
+        </div>
+
+        <p style="margin-top:16px;font-size:12px;color:var(--text-muted);text-align:center;line-height:1.6;">
+          ⚡ The AI model runs entirely in your browser — no files are uploaded to any server.<br/>
+          Processing time depends on your device speed and song length.
+        </p>
+      </section>
+
+      <!-- ── Download Panel ─────────────────────────────────────── -->
+      <section class="download-panel" id="download-panel" aria-label="Download ready" aria-live="polite">
+        <div class="download-header">
+          <div class="download-check" aria-hidden="true">✅</div>
+          <div>
+            <div class="download-title">Piano MIDI Ready!</div>
+            <div class="download-subtitle" id="download-subtitle">Full-length piano arrangement generated</div>
+          </div>
+        </div>
+
+        <div class="midi-stats">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-notes">—</div>
+            <div class="stat-label">Total Notes</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-duration">—</div>
+            <div class="stat-label">Duration</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-bpm">—</div>
+            <div class="stat-label">BPM</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-left">—</div>
+            <div class="stat-label">Left Hand</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-right">—</div>
+            <div class="stat-label">Right Hand</div>
+          </div>
+        </div>
+
+        <div class="download-btns-group" style="display:flex;flex-direction:column;gap:12px;width:100%;max-width:460px;margin:0 auto 16px;">
+          <button class="download-btn" id="download-btn" aria-label="Download MIDI file" style="margin-bottom:0;width:100%;">
+            <span aria-hidden="true">⬇️</span>
+            Download Piano .mid File
+          </button>
+          <button class="download-btn" id="download-xml-btn" aria-label="Download MusicXML sheet file" style="margin-bottom:0;width:100%;background:linear-gradient(135deg,#3b82f6,#2563eb);box-shadow:0 4px 20px rgba(37,99,235,0.45);display:none;">
+            <span aria-hidden="true">🎼</span>
+            Download Sheet .musicxml File
+          </button>
+        </div>
+
+        <button class="convert-again-btn" id="convert-again-btn">
+          🔄 Convert Another Song
+        </button>
+      </section>
+
+      <!-- ── How It Works ───────────────────────────────────────── -->
+      <section class="how-it-works" aria-label="How it works">
+        <h2>How It Works</h2>
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-icon" aria-hidden="true">🔍</span>
+            <div class="step-num">1</div>
+            <div class="step-title">Search Song</div>
+            <div class="step-desc">Type any song name and pick from suggestions — Bollywood, Hollywood, any language</div>
+          </div>
+          <div class="step-card">
+            <span class="step-icon" aria-hidden="true">📂</span>
+            <div class="step-num">2</div>
+            <div class="step-title">Upload Audio</div>
+            <div class="step-desc">Upload your full-length MP3, WAV, or FLAC file (stays on your device)</div>
+          </div>
+          <div class="step-card">
+            <span class="step-icon" aria-hidden="true">🤖</span>
+            <div class="step-num">3</div>
+            <div class="step-title">AI Analysis</div>
+            <div class="step-desc">A melody filter removes drums &amp; bass first, then Spotify's Basic Pitch AI detects every piano note</div>
+          </div>
+          <div class="step-card">
+            <span class="step-icon" aria-hidden="true">🎹</span>
+            <div class="step-num">4</div>
+            <div class="step-title">Piano Arrangement</div>
+            <div class="step-desc">Notes are split into left hand (bass) and right hand (melody) piano tracks</div>
+          </div>
+          <div class="step-card">
+            <span class="step-icon" aria-hidden="true">💾</span>
+            <div class="step-num">5</div>
+            <div class="step-title">Download MIDI</div>
+            <div class="step-desc">Get your full-length .mid file — play it in any MIDI player, DAW, or Synthesia</div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /.app-wrapper -->
+
+    <!-- ── Footer ─────────────────────────────────────────────── -->
+    <footer class="footer" role="contentinfo">
+      <p>
+        SongToMIDI &mdash; Powered by
+        <a href="https://basicpitch.spotify.com/" target="_blank" rel="noopener">Spotify Basic Pitch</a> &amp;
+        <a href="https://musicbrainz.org/" target="_blank" rel="noopener">MusicBrainz</a>.
+        All audio processing runs locally in your browser. No data is uploaded.
+      </p>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
